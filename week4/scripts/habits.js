@@ -7,7 +7,7 @@ const currentUser = getSession();
 if (!currentUser) location.href = "index.html";
 
 // Welcome message
-document.getElementById("welcome").textContent = `Hello, ${currentUser.name || currentUser.username}`;
+document.getElementById("welcome").textContent = `Hello, ${currentUser.username}`;
 
 // DOM
 const habitForm = document.getElementById("habitForm");
@@ -19,45 +19,50 @@ const frequencyInput = document.getElementById("frequency");
 let habits = getHabits(currentUser.id);
 let draggedHabitId = null;
 
-// Load habits from API and merge with local
+// Load habits from API
 try {
     const apiUser = await getUserFromApi(currentUser.id);
+
     if (apiUser.tasks) {
         habits = apiUser.tasks;
         saveHabits(currentUser.id, habits);
         console.log("Habits loaded from API:", habits);
     }
-    } catch (err) {
+} catch (err) {
     console.error("Error loading from API:", err);
 }
 
-// Add habit
+// ADD HABIT
 habitForm.addEventListener("submit", async e => {
     e.preventDefault();
 
     if (titleInput.value.trim() === "") {
-    alert("Title is required");
-    return;
+        alert("Title is required");
+        return;
     }
 
     const habit = {
-    id: Date.now(),
-    title: titleInput.value,
-    priority: priorityInput.value,
-    frequency: frequencyInput.value,
-    status: "pending",
-    createdAt: new Date().toISOString()
+        id: Date.now(),
+        title: titleInput.value,
+        priority: priorityInput.value,
+        frequency: frequencyInput.value,
+        status: "pending",
+        createdAt: new Date().toISOString()
     };
 
-  // Save local
+    // LOCAL
     habits.push(habit);
     saveHabits(currentUser.id, habits);
 
-  // Save API
+    // API
     try {
         const apiUser = await getUserFromApi(currentUser.id);
+
+        if (!apiUser.tasks) apiUser.tasks = [];
+
         apiUser.tasks.push(habit);
         await saveUserToApi(apiUser);
+
         console.log("Habit saved to API:", habit);
     } catch (err) {
         console.error("Error saving to API:", err);
@@ -67,7 +72,7 @@ habitForm.addEventListener("submit", async e => {
     habitForm.reset();
 });
 
-// edit habit
+// EDIT HABIT
 function editHabit(id) {
     const habit = habits.find(h => h.id === id);
     const newTitle = prompt("Edit habit", habit.title);
@@ -77,20 +82,23 @@ function editHabit(id) {
     habit.title = newTitle;
 
     saveHabits(currentUser.id, habits);
-
     updateHabitInApi(habit);
     draw();
 }
 
-//  delete habit 
+// DELETE HABIT
 async function deleteHabit(id) {
     habits = habits.filter(h => h.id !== id);
     saveHabits(currentUser.id, habits);
 
     try {
         const apiUser = await getUserFromApi(currentUser.id);
+
+        if (!apiUser.tasks) apiUser.tasks = [];
+
         apiUser.tasks = apiUser.tasks.filter(h => h.id !== id);
         await saveUserToApi(apiUser);
+
         console.log("Habit deleted from API:", id);
     } catch (err) {
         console.error("Error deleting from API:", err);
@@ -99,12 +107,12 @@ async function deleteHabit(id) {
     draw();
 }
 
-// Drag
+// DRAG
 function dragStart(e) {
-    draggedHabitId = e.target.dataset.id;
+    draggedHabitId = Number(e.target.dataset.id);
 }
 
-// Drop 
+// DROP
 async function dropHabit(e) {
     e.preventDefault();
     const columnId = e.currentTarget.id;
@@ -113,26 +121,32 @@ async function dropHabit(e) {
     if (columnId === "progressList") newStatus = "progress";
     if (columnId === "completedList") newStatus = "completed";
 
-    const habit = habits.find(h => h.id == draggedHabitId);
+    const habit = habits.find(h => h.id === draggedHabitId);
+    if (!habit) return;
+
     habit.status = newStatus;
 
     saveHabits(currentUser.id, habits);
-
     await updateHabitInApi(habit);
     draw();
 }
 
-//  update habit in API
+// UPDATE IN API
 async function updateHabitInApi(habit) {
     try {
         const apiUser = await getUserFromApi(currentUser.id);
+
+        if (!apiUser.tasks) apiUser.tasks = [];
+
         const apiHabit = apiUser.tasks.find(h => h.id === habit.id);
+
         if (apiHabit) {
-        apiHabit.title = habit.title;
-        apiHabit.status = habit.status;
-        apiHabit.priority = habit.priority;
-        apiHabit.frequency = habit.frequency;
+            apiHabit.title = habit.title;
+            apiHabit.status = habit.status;
+            apiHabit.priority = habit.priority;
+            apiHabit.frequency = habit.frequency;
         }
+
         await saveUserToApi(apiUser);
         console.log("Habit updated in API:", habit);
     } catch (err) {
@@ -142,23 +156,23 @@ async function updateHabitInApi(habit) {
 
 // LOGOUT
 function logout() {
-  clearSession();
-  location.href = "index.html";
+    clearSession();
+    location.href = "index.html";
 }
 window.logout = logout;
 
 // DROP COLUMNS
 const columns = ["pendingList", "progressList", "completedList"];
 columns.forEach(id => {
-  const col = document.getElementById(id);
-  col.addEventListener("dragover", e => e.preventDefault());
-  col.addEventListener("drop", dropHabit);
+    const col = document.getElementById(id);
+    col.addEventListener("dragover", e => e.preventDefault());
+    col.addEventListener("drop", dropHabit);
 });
 
 // DRAW
 function draw() {
-  renderHabits(habits, { editHabit, deleteHabit, dragStart });
-  updateStats(habits);
+    renderHabits(habits, { editHabit, deleteHabit, dragStart });
+    updateStats(habits);
 }
 
 // INIT

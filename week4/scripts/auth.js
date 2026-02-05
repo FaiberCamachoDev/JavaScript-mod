@@ -1,6 +1,7 @@
 const API = "http://localhost:3000/users";
 const form = document.getElementById("login-form");
 
+
 form.addEventListener("submit", async (e) => {
     e.preventDefault();
 
@@ -24,13 +25,12 @@ form.addEventListener("submit", async (e) => {
         const res = await fetch(API);
         const users = await res.json();
         const userFound = users.find(user =>
-        user.name === data.name && user.password === data.password
+        user.username === data.name && user.password === data.password
     );
 
 
     if (userFound) {
-        localStorage.setItem("currentUser", JSON.stringify(userFound));
-        window.location.href = "../habits.html";
+        window.location.href = "../week4/habits.html";
     } else {
         Swal.fire({
             title: "ACCESS DENIED ❌",
