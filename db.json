@@ -1,16 +1,25 @@
 {
-    "users" : [
+  "users": [
+    {
+      "id": "1",
+      "username": "user1",
+      "password": "pass1",
+      "tasks": [
         {
-            "id": 1,
-            "username": "user1",
-            "password": "pass1",
-            "tasks": []
-        },
-        {
-            "id": 2,
-            "username": "user2",
-            "password": "pass2",
-            "tasks": []
+          "id": 1770351157729,
+          "title": "wii",
+          "priority": "low",
+          "frequency": "daily",
+          "status": "pending",
+          "createdAt": "2026-02-06T04:12:37.729Z"
         }
-    ]
+      ]
+    },
+    {
+      "id": "2",
+      "username": "user2",
+      "password": "pass2",
+      "tasks": []
+    }
+  ]
 }
